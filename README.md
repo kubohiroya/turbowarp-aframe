@@ -578,6 +578,8 @@ The full repository check is:
 pnpm run check
 ```
 
+It runs type checking, lint, tests, README generation verification, `dist/` reproducibility, repository policy verification, and an npm package dry run.
+
 ## License
 
 SPDX-License-Identifier: MPL-2.0
@@ -585,6 +587,6 @@ SPDX-License-Identifier: MPL-2.0
 The bundle includes `@pixiv/three-vrm` under the MIT License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 
-## 固定入力の編集
+## Fixed input editing
 
-既定OFFの固定入力フォームと既存データの保持規則は[固定入力エディターの契約](docs/fixed-input-editors.ja.md)を参照してください。
+For the fixed input forms, which are off by default, and the rules for preserving existing data, see the [fixed input editor contract](docs/fixed-input-editors.ja.md) (Japanese).
