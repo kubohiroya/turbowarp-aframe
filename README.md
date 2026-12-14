@@ -98,7 +98,7 @@ Load `dist/turbowarp-aframe.js` as an unsandboxed custom extension in TurboWarp.
 For package-based reuse, pin the version:
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-aframe@0.14.3
+pnpm add --save-exact @kubohiroya/turbowarp-aframe@0.14.4
 ```
 
 ## Block reference
