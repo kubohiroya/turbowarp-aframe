@@ -98,7 +98,7 @@ TurboWarp では `dist/turbowarp-aframe.js` を unsandboxed custom extension と
 package として参照する場合は version を固定します。
 
 ```bash
-pnpm add --save-exact @kubohiroya/turbowarp-aframe@0.14.2
+pnpm add --save-exact @kubohiroya/turbowarp-aframe@0.14.3
 ```
 
 ## ブロック概要
