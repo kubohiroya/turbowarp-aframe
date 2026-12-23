@@ -20,8 +20,27 @@
 #extension-block-reference code{white-space:pre-wrap}
 #extension-block-reference a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 </style>
+  <link rel="alternate" hreflang="en" href="https://kubohiroya.github.io/turbowarp-aframe/">
+  <link rel="alternate" hreflang="ja" href="https://kubohiroya.github.io/turbowarp-aframe/ja/">
+  <link rel="stylesheet" href="./assets/package-overview.css">
 </head>
-<body><p lang="en" class="complete-block-reference-link"><a href="#extension-block-reference">Complete block reference (36 blocks)</a></p>
+<body>
+<section class="package-overview" data-package-overview aria-labelledby="overview-purpose">
+  <div class="overview-panel">
+    <p class="overview-name">A-Frame</p>
+    <h2 class="overview-purpose" id="overview-purpose">Move objects in 3D.</h2>
+    <div class="overview-example" role="img" aria-label="Create a box in an A-Frame scene and press Space to move it to the right in a WebGL browser.">
+      <span class="overview-value">Cube</span>
+      <span aria-hidden="true">→</span>
+      <span class="overview-value overview-result">Move →</span>
+    </div>
+  </div>
+</section>
+<div class="package-overview-guide">
+  <p>Create a box in an A-Frame scene and press Space to move it to the right in a WebGL browser.</p>
+  <p><a href="https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=en&amp;project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-aframe%2Fsamples%2Fmove-one-cube.sb3">Try in the editor</a> · <a href="https://github.com/kubohiroya/turbowarp-aframe/blob/main/README.md">Usage and requirements</a></p>
+</div>
+<p lang="en" class="complete-block-reference-link"><a href="#extension-block-reference">Complete block reference (36 blocks)</a></p>
   <h1>TurboWarp-A-Frame</h1>
   <p>TurboWarp-A-Frame is an unsandboxed TurboWarp extension for building declarative A-Frame scene graphs from blocks.</p>
 
@@ -105,7 +124,6 @@
 <section id="fixed-input-editors"><h2>Optional fixed-input editor</h2><p>Fixed menus and finite numeric inputs preserve existing raw values unless edited. Connected reporters remain read only and are never evaluated. Failed saves retain drafts; cancel, dispose and scope changes discard them. Existing runtime clamps and serializers remain unchanged. The fixed editor is OFF by default; enable blockEditorDialogs and blockEditorFixedInputs at startup.</p><ul><li><a href="#block-createScene">createScene</a></li><li><a href="#block-setPosition">setPosition</a></li><li><a href="#block-moveBy">moveBy</a></li><li><a href="#block-setRotation">setRotation</a></li><li><a href="#block-createAnimationClip">createAnimationClip</a></li><li><a href="#block-addVectorKeyframeTrack">addVectorKeyframeTrack</a></li><li><a href="#block-addQuaternionKeyframeTrack">addQuaternionKeyframeTrack</a></li><li><a href="#block-addEulerRotationKeyframeTrack">addEulerRotationKeyframeTrack</a></li><li><a href="#block-addPositionKeyframe">addPositionKeyframe</a></li><li><a href="#block-addScaleKeyframe">addScaleKeyframe</a></li><li><a href="#block-addEulerRotationKeyframe">addEulerRotationKeyframe</a></li><li><a href="#block-playAnimationClip">playAnimationClip</a></li><li><a href="#block-setAnimationTimeScale">setAnimationTimeScale</a></li><li><a href="#block-setVrmBoneRotation">setVrmBoneRotation</a></li><li><a href="#block-setVrmExpression">setVrmExpression</a></li></ul><p><a href="fixed-input-editors.ja.md">固定入力の契約・保持規則・切戻し</a></p></section>
 <!-- The shared TurboWarp Plus header. It inserts itself at the top of the
      page in a shadow root, so it cannot disturb the styles below. -->
-<script type="module"
-        src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-plus-site-header@0.2.1/dist/auto.js"></script>
 </body>
 </html>
