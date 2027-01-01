@@ -1,4 +1,4 @@
-import {parseFixedNumberInput} from '@kubohiroya/turbowarp-extension-data-editor';
+import {createFixedInputRegistration, parseFixedNumberInput} from '@kubohiroya/turbowarp-extension-data-editor';
 import type {FixedInputBinding, FixedInputEditorOptions, JsonValue, LiteralValue} from '@kubohiroya/turbowarp-extension-data-editor';
 import {fixedInputBundle} from './fixed-input-schema.js';
 
@@ -100,72 +100,4 @@ export const fixedInputEditors: readonly FixedInputEditorOptions[] = [
     bindings: [binding('setVrmExpression', 'WEIGHT')]},
 ];
 
-interface OptionalHost {
-  gui?: {blockEditors?: {apiVersion?: number; registerFixedInputEditor?: (options: FixedInputEditorOptions) => () => void}};
-  vm?: {runtime?: {on?: (event: string, listener: () => void) => void; off?: (event: string, listener: () => void) => void}};
-}
-
-/**
- * Register only currently declared opcodes; release obsolete feature-flag scopes.
- *
- * Every project load disposes the runtime, which releases the registrations, but the extension
- * stays loaded for the next project: the same opcodes are registered again once that project has
- * loaded. Only `dispose()` is final.
- */
-export function fixedInputRegistration(scratch: unknown) {
-  const host = (typeof scratch === 'object' && scratch !== null ? scratch : {}) as OptionalHost;
-  let active: unknown;
-  let activeOpcodes = '';
-  let lastOpcodes: readonly string[] | undefined;
-  const removers: (() => void)[] = [];
-  let disposed = false;
-  let released = false;
-  let listening = false;
-  const release = () => {
-    for (const remove of removers.splice(0).reverse()) remove();
-    active = undefined; activeOpcodes = '';
-  };
-  const runtimeDisposed = () => {release(); released = true;};
-  const projectLoaded = () => {
-    if (!released || lastOpcodes === undefined) return;
-    released = false;
-    // A failure leaves nothing registered; it must not break the project load.
-    try {registration.ensure(lastOpcodes);} catch {/* the next getInfo retries */}
-  };
-  const shutdown = () => {
-    disposed = true; released = false;
-    if (listening) {
-      host.vm?.runtime?.off?.('RUNTIME_DISPOSED', runtimeDisposed);
-      host.vm?.runtime?.off?.('PROJECT_LOADED', projectLoaded);
-      listening = false;
-    }
-    release();
-  };
-  const registration = {
-    ensure(opcodes: readonly string[]) {
-      const api = host.gui?.blockEditors;
-      const signature = [...new Set(opcodes)].sort().join('\0');
-      if (disposed || (api === active && signature === activeOpcodes)) return;
-      release();
-      released = false; lastOpcodes = [...opcodes];
-      if (api?.apiVersion !== 1 || typeof api.registerFixedInputEditor !== 'function') return;
-      try {
-        for (const definition of fixedInputEditors) {
-          if (definition.opcodes.every(opcode => opcodes.includes(opcode))) {
-            const remove = api.registerFixedInputEditor.call(api, definition);
-            if (typeof remove !== 'function') throw new TypeError('Invalid fixed registration cleanup.');
-            removers.push(remove);
-          }
-        }
-        active = api; activeOpcodes = signature;
-        if (!listening) {
-          host.vm?.runtime?.on?.('RUNTIME_DISPOSED', runtimeDisposed);
-          host.vm?.runtime?.on?.('PROJECT_LOADED', projectLoaded);
-          listening = true;
-        }
-      } catch (error) {release(); throw error;}
-    },
-    dispose: shutdown
-  };
-  return registration;
-}
+export const fixedInputRegistration = (scratch: unknown) => createFixedInputRegistration(scratch, () => fixedInputEditors);
