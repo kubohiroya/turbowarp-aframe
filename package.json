@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-aframe",
-  "version": "0.14.5",
+  "version": "0.14.6",
   "description": "A TurboWarp extension for declarative A-Frame scene graphs.",
   "author": {
     "name": "Hiroya Kubo",
