@@ -3,7 +3,7 @@
 // Description: A TurboWarp extension for declarative A-Frame scene graphs.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.14.5
+// Version: 0.14.6
 // Package: @kubohiroya/turbowarp-aframe
 // Repository: https://github.com/kubohiroya/turbowarp-aframe
 
