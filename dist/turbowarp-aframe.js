@@ -3,7 +3,7 @@
 // Description: A TurboWarp extension for declarative A-Frame scene graphs.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.14.6
+// Version: 0.14.7
 // Package: @kubohiroya/turbowarp-aframe
 // Repository: https://github.com/kubohiroya/turbowarp-aframe
 
@@ -9496,11 +9496,83 @@ function parseFixedNumberInput(input) {
 		value
 	}) : invalidNumber;
 }
-/** Registers at once, and again for each project until disposed. */
+/** Reads a saved number. Spellings such as `001` are projections only; blank and nonfinite text throws. */
+function readFixedNumber(value) {
+	if (typeof value !== "string" && typeof value !== "number" || typeof value === "string" && value.trim() === "") throw new TypeError("Invalid numeric projection.");
+	const number = Number(value);
+	if (!Number.isFinite(number)) throw new TypeError("Invalid numeric projection.");
+	return number;
+}
+var validateCandidate = ({ argument, validate }, accepts) => (candidate, _context, snapshot) => {
+	try {
+		if (accepts(candidate) && (!validate || validate(candidate, snapshot))) return [];
+	} catch (_a) {}
+	return [{
+		path: argument,
+		message: "Check this value before saving."
+	}];
+};
+var labelled = ({ label, help }) => ({
+	...label === void 0 ? {} : { label },
+	...help === void 0 ? {} : { help }
+});
+/** A number input: old spellings are shown, and only a strict new number is written. */
+function fixedNumberBinding(options) {
+	return {
+		argument: options.argument,
+		schemaBundle: options.schemaBundle,
+		control: {
+			kind: "number",
+			...labelled(options)
+		},
+		read: readFixedNumber,
+		encode(value) {
+			const parsed = parseFixedNumberInput(value);
+			if (parsed.kind !== "valid") throw new TypeError("Invalid new number.");
+			return parsed.token;
+		},
+		validateCandidate: validateCandidate(options, (candidate) => {
+			readFixedNumber(candidate);
+			return true;
+		})
+	};
+}
+/** A closed list of values. An unknown saved value is shown as it is until a choice replaces it. */
+function fixedChoiceBinding(options) {
+	const { choices, normalize = (value) => value } = options;
+	const known = (value) => choices.some((choice) => choice.value === value);
+	return {
+		argument: options.argument,
+		schemaBundle: options.schemaBundle,
+		control: {
+			kind: "enum",
+			...labelled(options),
+			choices
+		},
+		read(value) {
+			if (typeof value !== "string") throw new TypeError("Invalid string projection.");
+			const choice = normalize(value);
+			return known(choice) ? choice : value;
+		},
+		encode(value) {
+			if (typeof value !== "string" || !known(value)) throw new TypeError("Invalid new enum value.");
+			return value;
+		},
+		validateCandidate: validateCandidate(options, known)
+	};
+}
+var methods = {
+	fixedInputs: "registerFixedInputEditor",
+	schemaBundles: "registerSchemaBundle",
+	sourceEditors: "registerSourceEditor"
+};
+/** Registers at once, and again for each project until disposed. Kinds that the GUI lacks are left out. */
 function startRegistration(scratch, runtime, definitions) {
 	const { gui = {} } = scratch || {};
 	const api = gui.blockEditors;
-	if (!api || api.apiVersion !== 1 || typeof api.registerFixedInputEditor !== "function") return void 0;
+	if (!api || api.apiVersion !== 1) return void 0;
+	const kinds = Object.keys(methods).filter((kind) => definitions[kind] && typeof api[methods[kind]] === "function");
+	if (!kinds.length) return void 0;
 	const events = runtime || {};
 	const removers = [];
 	let registered = false;
@@ -9510,13 +9582,13 @@ function startRegistration(scratch, runtime, definitions) {
 		registered = false;
 		for (const remove of removers.splice(0).reverse()) remove();
 	};
-	const register = () => {
-		if (disposed || registered) return;
+	const read = () => kinds.map((kind) => [methods[kind], definitions[kind]()]);
+	const add = (groups) => {
 		registered = true;
 		try {
-			for (const definition of definitions) {
-				const remove = api.registerFixedInputEditor(definition);
-				if (typeof remove !== "function") throw new TypeError("Invalid fixed input registration disposer.");
+			for (const [method, group] of groups) for (const definition of group) {
+				const remove = api[method](definition);
+				if (typeof remove !== "function") throw new TypeError("Invalid block editor registration disposer.");
 				removers.push(remove);
 			}
 		} catch (error) {
@@ -9524,12 +9596,21 @@ function startRegistration(scratch, runtime, definitions) {
 			throw error;
 		}
 	};
+	const register = () => {
+		if (!disposed && !registered) add(read());
+	};
+	const refresh = () => {
+		if (disposed || between) return;
+		const groups = read();
+		release();
+		add(groups);
+	};
 	const restore = () => {
 		between = false;
 		try {
 			register();
 		} catch (error) {
-			console.error("Fixed input editors were not registered again:", error);
+			console.error("Block editors were not registered again:", error);
 		}
 	};
 	const suspend = () => {
@@ -9557,8 +9638,21 @@ function startRegistration(scratch, runtime, definitions) {
 	}
 	return {
 		register,
+		refresh,
 		betweenProjects: () => between,
 		dispose
+	};
+}
+/**
+* Registers fixed-input, JSON argument and source editors together, and again for each project,
+* until disposed. An extension that does this itself must stop, or its editors are registered
+* twice. Returns `undefined` when the GUI has none of the given kinds.
+*/
+function registerBlockEditors(scratch, runtime, definitions) {
+	const registration = startRegistration(scratch, runtime, definitions);
+	return registration && {
+		refresh: registration.refresh,
+		dispose: registration.dispose
 	};
 }
 /**
@@ -9590,7 +9684,7 @@ function createFixedInputRegistration(scratch, definitions, { waitForProject = f
 			if (!visible.length) return;
 			activeApi = gui.blockEditors;
 			activeEditors = editors;
-			current = startRegistration(scratch, vm.runtime, visible);
+			current = startRegistration(scratch, vm.runtime, { fixedInputs: () => visible });
 		},
 		dispose() {
 			disposed = true;
@@ -9837,49 +9931,18 @@ function fixedInputBundle(opcode, argument) {
 	};
 }
 block_editor_fixed_inputs_schema_default.$defs;
-var existingNumber = (value) => {
-	if (typeof value !== "number" && typeof value !== "string" || typeof value === "string" && value.trim() === "") throw new TypeError("Expected a numeric literal.");
-	const number = Number(value);
-	if (!Number.isFinite(number)) throw new TypeError("Expected a finite number.");
-	return number;
-};
-var newNumber = (value) => {
-	const parsed = parseFixedNumberInput(value);
-	if (parsed.kind !== "valid") throw new TypeError("Invalid new numeric input.");
-	return parsed.token;
-};
-function binding(opcode, argument, values) {
-	return {
+var binding = (opcode, argument, values) => {
+	const schemaBundle = fixedInputBundle(opcode, argument);
+	return values ? fixedChoiceBinding({
 		argument,
-		schemaBundle: fixedInputBundle(opcode, argument),
-		control: values ? {
-			kind: "enum",
-			choices: values.map((value) => ({ value }))
-		} : { kind: "number" },
-		read(value) {
-			if (!values) return existingNumber(value);
-			if (typeof value !== "string") throw new TypeError("Expected a string.");
-			return projectEnum(opcode, argument, value);
-		},
-		encode(value) {
-			if (!values) return newNumber(value);
-			if (typeof value !== "string" || !values.includes(value)) throw new TypeError("Invalid selection.");
-			return value;
-		},
-		validateCandidate(value) {
-			try {
-				if (!values) existingNumber(value);
-				else if (typeof value !== "string" || !values.includes(value)) throw new TypeError("Invalid selection.");
-				return [];
-			} catch {
-				return [{ message: "Invalid fixed input." }];
-			}
-		}
-	};
-}
-function projectEnum(_opcode, argument, value) {
-	return argument === "UNIT" ? value.trim().toLowerCase() : value.trim();
-}
+		schemaBundle,
+		choices: values.map((value) => ({ value })),
+		normalize: (value) => argument === "UNIT" ? value.trim().toLowerCase() : value.trim()
+	}) : fixedNumberBinding({
+		argument,
+		schemaBundle
+	});
+};
 var fixedInputEditors = [
 	{
 		apiVersion: 1,
@@ -10409,21 +10472,6 @@ function validateTemplateSource(source, context) {
 		})
 	};
 }
-function checkedSource(value) {
-	return value.result.kind === "valid" ? {
-		source: value.source,
-		result: {
-			kind: "valid",
-			diagnostics: []
-		}
-	} : {
-		source: value.source,
-		result: {
-			kind: value.result.kind,
-			diagnostics: value.result.diagnostics
-		}
-	};
-}
 function createSourceEditorOptions(nowMs = Date.now) {
 	const context = () => ({
 		consumerId: extensionConfig.id,
@@ -10449,57 +10497,20 @@ function createSourceEditorOptions(nowMs = Date.now) {
 					data: decoded.data
 				};
 			},
-			validateSource: (source, context) => checkedSource(validateTemplateSource(source, context))
+			validateSource: (source, context) => validateTemplateSource(source, context)
 		}],
 		validationContext: context
 	}];
 }
-/**
-* Optional capability: old GUIs continue executing blocks without editor registration.
-*
-* Every project load disposes the runtime, which releases the registrations, but the extension
-* stays loaded for the next project: the same editors are registered again once that project has
-* loaded. Only the returned remover is final.
-*/
+/** Registers the editors again for each project. Without them the blocks still run, so a refusal is only logged. */
 function registerSourceEditors(scratch, nowMs = Date.now) {
-	const host = typeof scratch === "object" && scratch !== null ? scratch : {};
-	const api = host.gui?.blockEditors;
-	if (api?.apiVersion !== 1 || typeof api.registerSourceEditor !== "function") return () => {};
-	const removers = [];
-	const release = () => {
-		for (const remove of removers.splice(0).reverse()) remove();
-	};
-	const register = () => {
-		try {
-			for (const options of createSourceEditorOptions(nowMs)) removers.push(api.registerSourceEditor(options));
-			return true;
-		} catch {
-			release();
-			return false;
-		}
-	};
-	if (!register()) return () => {};
-	let released = false;
-	const runtimeDisposed = () => {
-		release();
-		released = true;
-	};
-	const projectLoaded = () => {
-		if (!released) return;
-		released = false;
-		register();
-	};
-	const runtime = host.vm?.runtime;
-	runtime?.on?.("RUNTIME_DISPOSED", runtimeDisposed);
-	runtime?.on?.("PROJECT_LOADED", projectLoaded);
-	let active = true;
-	return () => {
-		if (!active) return;
-		active = false;
-		runtime?.off?.("RUNTIME_DISPOSED", runtimeDisposed);
-		runtime?.off?.("PROJECT_LOADED", projectLoaded);
-		release();
-	};
+	const runtime = scratch?.vm?.runtime;
+	try {
+		return registerBlockEditors(scratch, runtime, { sourceEditors: () => createSourceEditorOptions(nowMs) })?.dispose ?? (() => {});
+	} catch (error) {
+		console.error("Block editors were not registered:", error);
+		return () => {};
+	}
 }
 var block_definitions_default = {
 	extensionName: "TurboWarp-A-Frame",
