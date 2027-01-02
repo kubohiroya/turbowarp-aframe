@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-aframe",
-  "version": "0.14.6",
+  "version": "0.14.7",
   "description": "A TurboWarp extension for declarative A-Frame scene graphs.",
   "author": {
     "name": "Hiroya Kubo",
@@ -86,7 +86,7 @@
     "react-dom": "18.3.1"
   },
   "dependencies": {
-    "@kubohiroya/turbowarp-extension-data-editor": "^0.13.8"
+    "@kubohiroya/turbowarp-extension-data-editor": "^0.13.12"
   },
   "exports": {
     "./*": "./*",
